@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Download your certificate — WordCamp Delhi 2026</title>
+<link rel="alternate" type="application/json+oembed" href="https://niteshsyngenta11.github.io/wcdelhi-2026-certificate/oembed.json" title="WordCamp Delhi 2026 — Attendance Certificate" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Yatra+One&family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
@@ -48,6 +49,21 @@
   canvas{display:block;width:100%;height:auto;}
   .foot{text-align:center;font-size:.85rem;color:var(--ink-soft);margin-top:22px;}
   .foot a{color:var(--rust);font-weight:600;text-decoration:none;}
+  /* save-image dialog: used when embedded and the hand-off to the full page is unavailable */
+  .result{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(22,38,76,.72);}
+  .result.on{display:flex;}
+  .rbox{background:var(--surface);border-radius:20px;padding:20px;max-width:560px;width:100%;max-height:100%;overflow:auto;text-align:center;box-shadow:0 30px 60px -20px rgba(0,0,0,.5);}
+  .rbox h2{font:400 1.5rem var(--font-display);color:var(--navy);margin:0 0 6px;}
+  .rbox p{margin:0 0 12px;font-size:.9rem;color:var(--ink-soft);}
+  .rbox img{display:block;width:100%;border-radius:8px;margin:0 auto 14px;box-shadow:0 12px 24px -14px rgba(42,29,18,.5);-webkit-touch-callout:default;}
+  .rbox .btns{justify-content:center;margin:0;}
+  /* embed mode (inside the WordCamp page, via oEmbed) */
+  .embed body{background:transparent;}
+  .embed .stripe,.embed header,.embed .eyebrow,.embed h1,.embed .lede,.embed .foot{display:none;}
+  .embed .wrap{padding:4px 4px 8px;}
+  .embed .panel{padding:18px;border-radius:18px;box-shadow:none;}
+  .embed .btns{margin-bottom:0;}
+  .embed .preview{margin-top:16px;}
 </style>
 </head>
 <body>
@@ -80,6 +96,17 @@
   </section>
   <p class="foot">Your name never leaves your browser — the certificate is generated on this page. <a href="https://delhi.wordcamp.org/2026/">Back to WordCamp Delhi 2026</a></p>
 </main>
+<div class="result" id="result" role="dialog" aria-modal="true" aria-labelledby="rtitle">
+  <div class="rbox">
+    <h2 id="rtitle">Your certificate is ready</h2>
+    <p id="rtip">Right-click the image and choose “Save image as…”, or press and hold it on a phone.</p>
+    <img id="rimg" alt="Your WordCamp Delhi 2026 attendance certificate" />
+    <div class="btns">
+      <button class="btn btn-primary" id="rfull" type="button">Open full page to download PDF</button>
+      <button class="btn btn-navy" id="rclose" type="button">Close</button>
+    </div>
+  </div>
+</div>
 
 <script>
 /* ---------- Edit the certificate wording here ---------- */
@@ -275,15 +302,64 @@ function ready(){
   return n;
 }
 
-dlPng.addEventListener('click', () => {
-  const n = ready(); if (!n) return;
-  draw(n); canvas.toBlob(b => save(b, `${CONFIG.fileName}-${slug(n)}.png`), 'image/png');
-});
-dlPdf.addEventListener('click', () => {
-  const n = ready(); if (!n) return;
+/* Embedded in WordPress (oEmbed iframe, sandbox="allow-scripts") downloads are blocked. Like the
+   frame generator, ask the host page (wp-embed.js "link" message) to open this page full screen with
+   the name in the #hash (never sent to a server); the full page then downloads straight away. */
+const EMBED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+if (EMBED) document.documentElement.classList.add('embed');
+let secret = (location.hash.match(/secret=([A-Za-z0-9]+)/) || [])[1];
+
+function download(kind, n){
   draw(n);
-  canvas.toBlob(async b => save(makePdf(new Uint8Array(await b.arrayBuffer()), W, H), `${CONFIG.fileName}-${slug(n)}.pdf`), 'image/jpeg', 0.92);
+  if (kind === 'png') canvas.toBlob(b => save(b, `${CONFIG.fileName}-${slug(n)}.png`), 'image/png');
+  else canvas.toBlob(async b => save(makePdf(new Uint8Array(await b.arrayBuffer()), W, H), `${CONFIG.fileName}-${slug(n)}.pdf`), 'image/jpeg', 0.92);
+}
+function fullPageUrl(kind, n){
+  const u = new URL('./', location.href);
+  u.hash = new URLSearchParams(kind ? { name: n, dl: kind } : { name: n }).toString();
+  return u.href;
+}
+function handoff(kind, n){
+  if (!secret) return false;
+  window.focus();   // WordPress only follows the link while the iframe has focus
+  parent.postMessage({ message: 'link', value: fullPageUrl(kind, n), secret }, '*');
+  setTimeout(() => { if (!document.hidden) showResult(n); }, 1500);   // host ignored it: show the image
+  return true;
+}
+function showResult(n){
+  draw(n);
+  document.getElementById('rimg').src = canvas.toDataURL('image/jpeg', 0.9);
+  document.getElementById('result').classList.add('on');
+  document.getElementById('rclose').focus();
+}
+const closeResult = () => { document.getElementById('result').classList.remove('on'); document.getElementById('rimg').removeAttribute('src'); };
+document.getElementById('rclose').addEventListener('click', closeResult);
+document.getElementById('result').addEventListener('click', e => { if (e.target.id === 'result') closeResult(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeResult(); });
+document.getElementById('rfull').addEventListener('click', () => {
+  const n = cleanName(input.value);
+  if (!handoff('pdf', n)) window.open(fullPageUrl('pdf', n), '_blank');
 });
+
+function onDownload(kind){
+  const n = ready(); if (!n) return;
+  if (!EMBED) return download(kind, n);
+  if (!handoff(kind, n)) showResult(n);
+}
+dlPng.addEventListener('click', () => onDownload('png'));
+dlPdf.addEventListener('click', () => onDownload('pdf'));
+
+if (EMBED) {
+  // WordPress embed protocol: report our height so the host sizes the iframe (WP caps it at 1000px).
+  // wp-embed.js hands over the secret via #?secret=… and a {message:'ready'} post; accept it late too.
+  const send = () => { if (secret) parent.postMessage({ message: 'height', value: Math.ceil(document.documentElement.getBoundingClientRect().height), secret }, '*'); };
+  const setSecret = v => { if (v && !/[^A-Za-z0-9]/.test(v) && v !== secret) secret = v; send(); };
+  window.addEventListener('message', e => { if (e.source === parent && e.data && e.data.message === 'ready') setSecret(String(e.data.secret || '')); });
+  window.addEventListener('hashchange', () => setSecret((location.hash.match(/secret=([A-Za-z0-9]+)/) || [])[1]));
+  new ResizeObserver(send).observe(document.documentElement);
+  window.addEventListener('load', send);
+  [0, 300, 1000, 2500, 5000].forEach(ms => setTimeout(send, ms));
+}
 
 let raf;
 input.addEventListener('input', () => {
@@ -301,9 +377,12 @@ input.addEventListener('input', () => {
     document.fonts.load(`500 34px 'JetBrains Mono'`)
   ]).catch(() => {});
   // name handed over from the WordCamp site card (?name=…)
-  const fromSite = cleanName(new URLSearchParams(location.search).get('name') || '').slice(0, 60);
+  const hq = !EMBED && /(^|[#&])name=/.test(location.hash) ? new URLSearchParams(location.hash.slice(1)) : null;
+  if (hq) history.replaceState(null, '', location.pathname + location.search);   // don't keep the name in the URL/history
+  const fromSite = cleanName((hq ? hq.get('name') : new URLSearchParams(location.search).get('name')) || '').slice(0, 60);
   if (fromSite) { input.value = fromSite; input.dispatchEvent(new Event('input')); }
   draw(input.value);
+  if (hq && fromSite.length >= 2 && /^(pdf|png)$/.test(hq.get('dl') || '')) download(hq.get('dl'), fromSite);
 })();
 </script>
 </body>
