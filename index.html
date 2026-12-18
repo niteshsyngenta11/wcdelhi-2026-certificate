@@ -189,9 +189,12 @@ function draw(rawName){
   g.addColorStop(0, 'rgba(246,236,217,0)'); g.addColorStop(1, '#F1DFC2');
   ctx.fillStyle = g; ctx.fillRect(0, by - 300, W, band + 300);
 
-  // header: wordmark left, certificate ID right, hairline
+  // header: wordmark left, tagline and certificate ID right, hairline
   const lw = 860; ctx.drawImage(imgs.logo, 200, 180, lw, lw * imgs.logo.height / imgs.logo.width);
-  label('CERTIFICATE', W - 200, 290, "500 46px 'JetBrains Mono'", C.rust, 'right');
+  ctx.font = '600 64px Poppins'; ctx.textAlign = 'left';
+  const tag = [['Learn. ', C.rust], ['Share. ', C.navy], ['Build Together.', '#1F5C3A']];
+  let tx = W - 200 - tag.reduce((s, [w]) => s + ctx.measureText(w).width, 0);
+  for (const [w, col] of tag) { ctx.fillStyle = col; ctx.fillText(w, tx, 290); tx += ctx.measureText(w).width; }
   if (name) label(`ID: ${certId(name)}`, W - 200, 360, "500 34px 'JetBrains Mono'", C.inkSoft, 'right');
   ctx.fillStyle = 'rgba(161,46,11,.18)'; ctx.fillRect(200, 520, W - 400, 3);
 
