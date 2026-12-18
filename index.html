@@ -160,35 +160,8 @@ function certId(name){
   return CONFIG.idPrefix + '-' + (h >>> 0).toString(36).toUpperCase().padStart(7, '0').slice(-7);
 }
 
-/* faint jali lattice, like the site's background pattern */
-function jali(){
-  const s = 120;
-  ctx.save();
-  ctx.strokeStyle = C.saffron; ctx.lineWidth = 2.2; ctx.globalAlpha = .13;
-  for (let y = 0; y < H + s; y += s) for (let x = 0; x < W + s; x += s) {
-    ctx.beginPath();
-    ctx.moveTo(x, y - s/2); ctx.lineTo(x + s/2, y); ctx.lineTo(x, y + s/2); ctx.lineTo(x - s/2, y); ctx.closePath();
-    for (const [dx, dy] of [[0,-s/6],[s/6,0],[0,s/6],[-s/6,0]]) { ctx.moveTo(x+dx+s/7, y+dy); ctx.arc(x+dx, y+dy, s/7, 0, Math.PI*2); }
-    ctx.stroke();
-  }
-  ctx.restore();
-  // clear the centre so text stays crisp
-  const g = ctx.createRadialGradient(W/2, H/2, 300, W/2, H/2, W*.58);
-  g.addColorStop(0, C.paper); g.addColorStop(.62, 'rgba(251,243,227,.94)'); g.addColorStop(1, 'rgba(251,243,227,0)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-}
-
+/* ---------- Skyline Band design ---------- */
 function diamond(x, y, r, fill){ ctx.beginPath(); ctx.moveTo(x, y-r); ctx.lineTo(x+r, y); ctx.lineTo(x, y+r); ctx.lineTo(x-r, y); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
-
-function frame(){
-  // double border
-  ctx.strokeStyle = C.rust; ctx.lineWidth = 7; ctx.strokeRect(90, 100, W - 180, H - 200);
-  ctx.strokeStyle = C.gold; ctx.lineWidth = 3; ctx.strokeRect(122, 132, W - 244, H - 264);
-  // corner ornaments
-  for (const [x, y] of [[106,116],[W-106,116],[106,H-116],[W-106,H-116]]) {
-    diamond(x, y, 44, C.paper); diamond(x, y, 34, C.rust); diamond(x, y, 16, C.saffron);
-  }
-}
 
 function fitFont(text, family, weight, maxSize, maxWidth){
   let size = maxSize;
@@ -196,71 +169,56 @@ function fitFont(text, family, weight, maxSize, maxWidth){
   return size;
 }
 
-function centered(text, y, font, color){ ctx.font = font; ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.fillText(text, W/2, y); }
+function label(text, x, y, font, color, align = 'center'){ ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(text, x, y); }
 
-function signature(cx, s){
-  const top = 2060;
-  ctx.strokeStyle = C.navy; ctx.lineWidth = 3; ctx.globalAlpha = .55;
-  ctx.beginPath(); ctx.moveTo(cx - 300, top); ctx.lineTo(cx + 300, top); ctx.stroke(); ctx.globalAlpha = 1;
-  ctx.textAlign = 'center';
-  ctx.font = `600 54px Poppins`; ctx.fillStyle = C.navy; ctx.fillText(s.name, cx, top + 80);
-  ctx.font = `400 44px Poppins`; ctx.fillStyle = C.inkSoft; ctx.fillText(s.role, cx, top + 140);
-  ctx.fillText(s.org, cx, top + 196);
+function signature(cx, top, s){
+  ctx.strokeStyle = 'rgba(22,38,76,.45)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(cx - 300, top); ctx.lineTo(cx + 300, top); ctx.stroke();
+  label(s.name, cx, top + 80, '600 54px Poppins', C.navy);
+  label(s.role, cx, top + 140, '400 44px Poppins', C.inkSoft);
+  label(s.org,  cx, top + 196, '400 44px Poppins', C.inkSoft);
 }
 
 function draw(rawName){
   const name = cleanName(rawName);
   const shown = name || 'Your Name';
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = C.paper; ctx.fillRect(0, 0, W, H);
-  jali();
-  frame();
   ctx.textBaseline = 'alphabetic';
 
-  // logo
-  const lw = 1120, lh = lw * imgs.logo.height / imgs.logo.width;
-  ctx.drawImage(imgs.logo, (W - lw)/2, 230, lw, lh);
+  // paper, warming towards the skyline band
+  const band = 560, by = H - band;
+  ctx.fillStyle = '#FFFAF1'; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createLinearGradient(0, by - 300, 0, H);
+  g.addColorStop(0, 'rgba(246,236,217,0)'); g.addColorStop(1, '#F1DFC2');
+  ctx.fillStyle = g; ctx.fillRect(0, by - 300, W, band + 300);
 
-  // title
-  centered(CONFIG.title, 760, `400 200px 'Yatra One'`, C.navy);
-  // diamond divider under title
-  diamond(W/2 - 40, 840, 14, C.saffron); diamond(W/2, 840, 14, C.rust); diamond(W/2 + 40, 840, 14, C.green);
-  ctx.fillStyle = C.rust; ctx.globalAlpha = .35;
-  ctx.fillRect(W/2 - 520, 839, 440, 3); ctx.fillRect(W/2 + 80, 839, 440, 3); ctx.globalAlpha = 1;
+  // header: wordmark left, certificate ID right, hairline
+  const lw = 860; ctx.drawImage(imgs.logo, 200, 180, lw, lw * imgs.logo.height / imgs.logo.width);
+  label('CERTIFICATE', W - 200, 290, "500 46px 'JetBrains Mono'", C.rust, 'right');
+  if (name) label(`ID: ${certId(name)}`, W - 200, 360, "500 34px 'JetBrains Mono'", C.inkSoft, 'right');
+  ctx.fillStyle = 'rgba(161,46,11,.18)'; ctx.fillRect(200, 520, W - 400, 3);
 
-  centered(CONFIG.presentedTo, 975, `400 64px Poppins`, C.inkSoft);
-
-  // name
-  const size = fitFont(shown, "'Yatra One'", 400, 210, 2600);
+  // title, name, details
+  label(CONFIG.title, W/2, 790, "400 190px 'Yatra One'", C.navy);
+  label(CONFIG.presentedTo, W/2, 920, '400 60px Poppins', C.inkSoft);
+  const size = fitFont(shown, "'Yatra One'", 400, 210, 2700);
   ctx.globalAlpha = name ? 1 : .35;
-  centered(shown, 1210, `400 ${size}px 'Yatra One'`, C.rust);
+  label(shown, W/2, 1150, `400 ${size}px 'Yatra One'`, C.rust);
   ctx.globalAlpha = 1;
-
-  // ornamental scroll
-  const dw = 1500, dh = dw * imgs.divider.height / imgs.divider.width;
-  ctx.drawImage(imgs.divider, (W - dw)/2, 1250, dw, dh);
-
-  centered(CONFIG.line1, 1490, `400 68px Poppins`, C.ink);
-  centered(CONFIG.line2, 1585, `400 68px Poppins`, C.ink);
-
-  // mixed-colour tagline
-  ctx.font = `600 58px Poppins`;
-  const total = CONFIG.tagline.reduce((a, [t]) => a + ctx.measureText(t).width, 0);
-  let x = (W - total)/2; ctx.textAlign = 'left';
-  for (const [t, col] of CONFIG.tagline) { ctx.fillStyle = col; ctx.fillText(t, x, 1710); x += ctx.measureText(t).width; }
-
-  // skyline seal, centre bottom
-  const sw = 1380, sh = sw * imgs.skyline.height / imgs.skyline.width;
-  ctx.globalAlpha = .9; ctx.drawImage(imgs.skyline, (W - sw)/2, H - 150 - sh, sw, sh); ctx.globalAlpha = 1;
+  diamond(W/2 - 46, 1235, 16, C.saffron); diamond(W/2, 1235, 16, C.rust); diamond(W/2 + 46, 1235, 16, C.green);
+  label(CONFIG.line1, W/2, 1390, '400 64px Poppins', C.ink);
+  label(CONFIG.line2, W/2, 1480, '400 64px Poppins', C.ink);
 
   // signatories
   const [a, b] = CONFIG.signatories;
-  if (b) { signature(640, a); signature(W - 640, b); } else { signature(W/2, a); }
+  if (b) { signature(W/2 - 700, 1640, a); signature(W/2 + 700, 1640, b); } else signature(W/2, 1640, a);
 
-  // certificate id
-  ctx.textAlign = 'right'; ctx.font = `500 34px 'JetBrains Mono'`; ctx.fillStyle = C.inkSoft; ctx.globalAlpha = .8;
-  ctx.fillText(name ? `ID: ${certId(name)}` : '', W - 170, H - 170);
-  ctx.globalAlpha = 1;
+  // Delhi skyline, repeated as a band along the bottom
+  const tw = W / 2, th = tw * imgs.skyline.height / imgs.skyline.width;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, by - 40, W, band + 40); ctx.clip();
+  ctx.globalAlpha = .92;
+  for (let i = 0; i < 2; i++) ctx.drawImage(imgs.skyline, i * tw, H - th + 40, tw, th);
+  ctx.restore();
 }
 
 /* ---------- downloads ---------- */
