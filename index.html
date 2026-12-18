@@ -121,10 +121,7 @@ const CONFIG = {
   line1: 'for attending WordCamp Delhi 2026, held on 12–13 December 2026',
   line2: 'at Dr. B. R. Ambedkar International Centre, New Delhi.',
   tagline: [['Learn. ', '#A12E0B'], ['Share. ', '#16264C'], ['Build Together.', '#1F5C3A']],
-  signatories: [
-    { name: 'Lead Organiser Name', role: 'Lead Organiser', org: 'WordCamp Delhi 2026' },
-    { name: 'Co-Organiser Name',   role: 'Co-Lead Organiser', org: 'WordCamp Delhi 2026' }
-  ],
+  signatory: { name: 'Lead Organiser Name', role: 'Lead Organiser', org: 'WordCamp Delhi 2026' },
   idPrefix: 'WCDEL26',
   fileName: 'WordCamp-Delhi-2026-Certificate'
 };
@@ -209,9 +206,8 @@ function draw(rawName){
   label(CONFIG.line1, W/2, 1390, '400 64px Poppins', C.ink);
   label(CONFIG.line2, W/2, 1480, '400 64px Poppins', C.ink);
 
-  // signatories
-  const [a, b] = CONFIG.signatories;
-  if (b) { signature(W/2 - 700, 1640, a); signature(W/2 + 700, 1640, b); } else signature(W/2, 1640, a);
+  // signatory
+  signature(W/2, 1640, CONFIG.signatory);
 
   // Delhi skyline, repeated as a band along the bottom
   const tw = W / 2, th = tw * imgs.skyline.height / imgs.skyline.width;
