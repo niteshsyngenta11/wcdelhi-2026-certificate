@@ -149,9 +149,6 @@ function jali(){
 function diamond(x, y, r, fill){ ctx.beginPath(); ctx.moveTo(x, y-r); ctx.lineTo(x+r, y); ctx.lineTo(x, y+r); ctx.lineTo(x-r, y); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
 
 function frame(){
-  // tricolour bands top & bottom
-  const band = (y) => { ctx.fillStyle = C.saffron; ctx.fillRect(0, y, W/3, 22); ctx.fillStyle = '#fff'; ctx.fillRect(W/3, y, W/3, 22); ctx.fillStyle = C.green; ctx.fillRect(2*W/3, y, W/3, 22); };
-  band(0); band(H - 22);
   // double border
   ctx.strokeStyle = C.rust; ctx.lineWidth = 7; ctx.strokeRect(90, 100, W - 180, H - 200);
   ctx.strokeStyle = C.gold; ctx.lineWidth = 3; ctx.strokeRect(122, 132, W - 244, H - 264);
